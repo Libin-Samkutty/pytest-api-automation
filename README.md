@@ -16,14 +16,6 @@ negative-path/contract target) round out the integration layer, and a
 synthetic social/relational domain (follow/favorite, multi-user ownership)
 is modeled in-process since no live provider here exposes one.
 
-This repo is also the consolidation point for six sibling repos being
-retired (`pytest-demo-framework`, `pact-contract-testing-framework`,
-`contract-testing-playwright`, `test-data-management`,
-`jsonplaceholder-api-tests`, `api-testing-framework`) — every capability gap
-identified in a side-by-side audit of those repos was ported in here; see
-[`PENDING-API-AUTOMATION.md`](PENDING-API-AUTOMATION.md) for the full
-gap-by-gap record of what moved where.
-
 Complements [`postman-newman-automation`](../postman-newman-automation)
 (collaborative/exploratory API regression via Postman/Newman) and
 [`performance-test-suite`](../performance-test-suite) (JMeter load/soak
@@ -576,7 +568,7 @@ and published to GitHub Pages.
 | pytest-benchmark | Micro-benchmark timing |
 | Pact | Contract files in `./pacts/`; Broker UI via docker-compose |
 | Newman | Postman collection results (`postman/`) |
-| GitHub Pages | Persistent Allure hosting (nightly) |
+| GitHub Pages | Persistent Allure hosting ([latest report](https://libin-samkutty.github.io/pytest-api-automation/), published by `nightly.yml`) |
 
 ---
 
