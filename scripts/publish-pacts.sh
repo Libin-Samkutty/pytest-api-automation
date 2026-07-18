@@ -10,7 +10,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 BROKER_URL="${PACT_BROKER_BASE_URL:-http://localhost:9292}"
 PACTICIPANT="${PACTICIPANT:-HealthSaaSApp}"
 VERSION="${GIT_COMMIT:-$(git rev-parse --short HEAD 2>/dev/null || echo 'local')}"
-BRANCH="${GIT_BRANCH:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'main')}"
+BRANCH="${GIT_BRANCH:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'master')}"
 PACT_DIR="${PACT_DIR:-${REPO_ROOT}/pacts}"
 
 echo "Publishing pacts from ${PACT_DIR} for ${PACTICIPANT}@${VERSION} (branch ${BRANCH}) to ${BROKER_URL}"

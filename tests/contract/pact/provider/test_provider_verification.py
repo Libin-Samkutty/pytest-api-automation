@@ -29,7 +29,7 @@ pytestmark = pytest.mark.contract
 
 PACT_BROKER_BASE_URL = os.getenv("PACT_BROKER_BASE_URL")
 GIT_COMMIT = os.getenv("GIT_COMMIT", "local")
-GIT_BRANCH = os.getenv("GIT_BRANCH", "main")
+GIT_BRANCH = os.getenv("GIT_BRANCH", "master")
 
 # Excluded entirely: pact-python's Rust-FFI verifier can inject a static custom
 # *header* at verification time (see `live_access_token` in conftest.py) but has no
