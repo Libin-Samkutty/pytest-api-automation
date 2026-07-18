@@ -4,6 +4,8 @@ on:
   # schedule:
   #   - cron: "0 3 * * *"
   workflow_dispatch:
+  push:
+    branches: [master] # TEMP: registers this workflow for dispatch; removed in the follow-up commit
 
 permissions:
   contents: read

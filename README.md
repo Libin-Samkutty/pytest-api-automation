@@ -16,9 +16,9 @@ negative-path/contract target) round out the integration layer, and a
 synthetic social/relational domain (follow/favorite, multi-user ownership)
 is modeled in-process since no live provider here exposes one.
 
-Complements [`postman-newman-automation`](../postman-newman-automation)
+Complements [`postman-newman-automation`](https://github.com/Libin-Samkutty/postman-newman-automation)
 (collaborative/exploratory API regression via Postman/Newman) and
-[`performance-test-suite`](../performance-test-suite) (JMeter load/soak
+[`performance-test-suite`](https://github.com/Libin-Samkutty/performance-test-suite) (JMeter load/soak
 testing) — this is the layer that requires code: complex auth chains,
 consumer-driven contracts, and API-version drift detection. A small
 `postman/` collection also lives in this repo (see
@@ -471,7 +471,7 @@ track.
 DummyJSON coverage this repo's pytest suite targets with the
 [real mock server](#real-socket-based-mock-server) above — a "one project,
 two tools, same backend" demonstration, not a replacement for the standalone
-[`postman-newman-automation`](../postman-newman-automation) sibling.
+[`postman-newman-automation`](https://github.com/Libin-Samkutty/postman-newman-automation) sibling.
 
 ```bash
 # Start the mock server first (separate terminal) — required for the
