@@ -2,6 +2,7 @@
 
 [![Unit & Integration](https://github.com/Libin-Samkutty/pytest-api-automation/actions/workflows/unit-integration.yml/badge.svg)](https://github.com/Libin-Samkutty/pytest-api-automation/actions/workflows/unit-integration.yml)
 [![Contract](https://github.com/Libin-Samkutty/pytest-api-automation/actions/workflows/contract.yml/badge.svg)](https://github.com/Libin-Samkutty/pytest-api-automation/actions/workflows/contract.yml)
+[![Allure Report](https://img.shields.io/badge/Allure-Report-orange.svg)](https://libin-samkutty.github.io/pytest-api-automation/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Pytest-based API test automation anchored on the real public API
