@@ -1,0 +1,15 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.21
+    hooks:
+      - id: ruff
+        args: [--fix]
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v2.3.0
+    hooks:
+      - id: mypy
+        # scoped to match this repo's own `mypy src shared` convention -
+        # tests/ has never been type-checked and isn't the target of this hook.
+        files: ^(src|shared)/
+        additional_dependencies: [pydantic>=2.9.0]

@@ -1,0 +1,668 @@
+{
+  "info": {
+    "_postman_id": "b3f1a6d2-7c4e-4a9b-9e1d-5f8c2a0e6b91",
+    "name": "pytest-api-automation",
+    "description": "Postman collection co-located with the pytest suite in this repo, pointed at the same infrastructure it targets.\n\nCovers two targets:\n- DummyJSON (https://dummyjson.com) — the same live provider `tests/integration`, `tests/contract`, and `tests/e2e` exercise. Auth/Products/Users mirror the coverage in `tests/contract/pact/consumer/` and `tests/integration/`.\n- Mock Server (http://localhost:9091) — the real socket-based `shared/mocks/real_mock_server.py` (Phase 7), started standalone via `python scripts/start_mock_server.py`. Payment/notification success, gateway-failure, and delayed-response scenarios.\n\n**Constraints:**\n- Mock Server folder requires `python scripts/start_mock_server.py` to be running locally first.\n- 'Login' under DummyJSON → Auth auto-captures `{{dummyjson_access_token}}` for the 'Get Current User' request.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "dummyjson_base_url", "value": "https://dummyjson.com", "type": "string" },
+    { "key": "dummyjson_access_token", "value": "", "type": "string" },
+    { "key": "mock_base_url", "value": "http://localhost:9091", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "DummyJSON",
+      "description": "Tests against the public DummyJSON API (https://dummyjson.com) - the same live provider this repo's pytest integration/contract/e2e suites target. No local setup required.",
+      "item": [
+        {
+          "name": "Auth",
+          "item": [
+            {
+              "name": "Login - Success",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response has accessToken and refreshToken', function () {",
+                      "    var body = pm.response.json();",
+                      "    pm.expect(typeof body.accessToken).to.equal('string');",
+                      "    pm.expect(typeof body.refreshToken).to.equal('string');",
+                      "});",
+                      "",
+                      "var body = pm.response.json();",
+                      "if (body.accessToken) {",
+                      "    pm.collectionVariables.set('dummyjson_access_token', body.accessToken);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"emilys\",\n  \"password\": \"emilyspass\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{dummyjson_base_url}}/auth/login",
+                  "host": ["{{dummyjson_base_url}}"],
+                  "path": ["auth", "login"]
+                }
+              }
+            },
+            {
+              "name": "Login - Invalid Credentials (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 400', function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"emilys\",\n  \"password\": \"wrong-password\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{dummyjson_base_url}}/auth/login",
+                  "host": ["{{dummyjson_base_url}}"],
+                  "path": ["auth", "login"]
+                }
+              }
+            },
+            {
+              "name": "Get Current User (Authenticated)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response has user fields', function () {",
+                      "    var body = pm.response.json();",
+                      "    pm.expect(body).to.have.property('id');",
+                      "    pm.expect(body).to.have.property('username');",
+                      "    pm.expect(body).to.have.property('email');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{dummyjson_access_token}}" }
+                ],
+                "url": {
+                  "raw": "{{dummyjson_base_url}}/auth/me",
+                  "host": ["{{dummyjson_base_url}}"],
+                  "path": ["auth", "me"]
+                }
+              }
+            },
+            {
+              "name": "Get Current User - Unauthenticated (401)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 401', function () {",
+                      "    pm.response.to.have.status(401);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{dummyjson_base_url}}/auth/me",
+                  "host": ["{{dummyjson_base_url}}"],
+                  "path": ["auth", "me"]
+                }
+              },
+              "protocolProfileBehavior": {
+                "disableCookies": true
+              }
+            }
+          ]
+        },
+        {
+          "name": "Products",
+          "item": [
+            {
+              "name": "List Products",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response has products array and pagination fields', function () {",
+                      "    var body = pm.response.json();",
+                      "    pm.expect(Array.isArray(body.products)).to.be.true;",
+                      "    pm.expect(typeof body.total).to.equal('number');",
+                      "    pm.expect(typeof body.skip).to.equal('number');",
+                      "    pm.expect(typeof body.limit).to.equal('number');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{dummyjson_base_url}}/products?limit=10&skip=0",
+                  "host": ["{{dummyjson_base_url}}"],
+                  "path": ["products"],
+                  "query": [
+                    { "key": "limit", "value": "10" },
+                    { "key": "skip", "value": "0" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Get Product by ID",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Product has required fields', function () {",
+                      "    var body = pm.response.json();",
+                      "    pm.expect(body.id).to.equal(1);",
+                      "    pm.expect(body).to.have.property('title');",
+                      "    pm.expect(typeof body.price).to.equal('number');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{dummyjson_base_url}}/products/1",
+                  "host": ["{{dummyjson_base_url}}"],
+                  "path": ["products", "1"]
+                }
+              }
+            },
+            {
+              "name": "Get Product - Not Found (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 404', function () {",
+                      "    pm.response.to.have.status(404);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{dummyjson_base_url}}/products/999999",
+                  "host": ["{{dummyjson_base_url}}"],
+                  "path": ["products", "999999"]
+                }
+              }
+            },
+            {
+              "name": "Search Products",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response has products array', function () {",
+                      "    var body = pm.response.json();",
+                      "    pm.expect(Array.isArray(body.products)).to.be.true;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{dummyjson_base_url}}/products/search?q=phone",
+                  "host": ["{{dummyjson_base_url}}"],
+                  "path": ["products", "search"],
+                  "query": [{ "key": "q", "value": "phone" }]
+                }
+              }
+            },
+            {
+              "name": "Add Product",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 201', function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "",
+                      "pm.test('Created product echoes the title and gets an id', function () {",
+                      "    var body = pm.response.json();",
+                      "    pm.expect(body).to.have.property('id');",
+                      "    pm.expect(body.title).to.equal('Postman Test Product');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Postman Test Product\",\n  \"price\": 19.99\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{dummyjson_base_url}}/products/add",
+                  "host": ["{{dummyjson_base_url}}"],
+                  "path": ["products", "add"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Users",
+          "item": [
+            {
+              "name": "List Users",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response has users array', function () {",
+                      "    var body = pm.response.json();",
+                      "    pm.expect(Array.isArray(body.users)).to.be.true;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{dummyjson_base_url}}/users?limit=10&skip=0",
+                  "host": ["{{dummyjson_base_url}}"],
+                  "path": ["users"],
+                  "query": [
+                    { "key": "limit", "value": "10" },
+                    { "key": "skip", "value": "0" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Get User by ID",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('User has required fields', function () {",
+                      "    var body = pm.response.json();",
+                      "    pm.expect(body.id).to.equal(1);",
+                      "    pm.expect(body).to.have.property('username');",
+                      "    pm.expect(body).to.have.property('email');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{dummyjson_base_url}}/users/1",
+                  "host": ["{{dummyjson_base_url}}"],
+                  "path": ["users", "1"]
+                }
+              }
+            },
+            {
+              "name": "Search Users",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response has users array', function () {",
+                      "    var body = pm.response.json();",
+                      "    pm.expect(Array.isArray(body.users)).to.be.true;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{dummyjson_base_url}}/users/search?q=emily",
+                  "host": ["{{dummyjson_base_url}}"],
+                  "path": ["users", "search"],
+                  "query": [{ "key": "q", "value": "emily" }]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Mock Server (localhost:9091)",
+      "description": "Tests against the real socket-based mock server (shared/mocks/real_mock_server.py, Phase 7 of PENDING-API-AUTOMATION.md).\n\n⚠️  REQUIRES the mock server to be running: `python scripts/start_mock_server.py`\n\nUnlike the in-process respx mock used by the pytest suite, this is a real HTTP server on a real socket - reachable from Postman, curl, or any other client, and genuinely exercises network delay/timeout behavior (see the 'Slow' requests below).",
+      "item": [
+        {
+          "name": "Payments",
+          "item": [
+            {
+              "name": "Charge - Success",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response has transaction id and completed status', function () {",
+                      "    var body = pm.response.json();",
+                      "    pm.expect(body).to.have.property('id');",
+                      "    pm.expect(body.status).to.equal('completed');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": 2999,\n  \"currency\": \"usd\",\n  \"source\": \"tok_visa\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{mock_base_url}}/payments/charge",
+                  "host": ["{{mock_base_url}}"],
+                  "path": ["payments", "charge"]
+                }
+              }
+            },
+            {
+              "name": "Charge - Gateway Failure (502) -> /charge/fail",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 502', function () {",
+                      "    pm.response.to.have.status(502);",
+                      "});",
+                      "",
+                      "pm.test('Response has error and GATEWAY_TIMEOUT code', function () {",
+                      "    var body = pm.response.json();",
+                      "    pm.expect(body).to.have.property('error');",
+                      "    pm.expect(body.code).to.equal('GATEWAY_TIMEOUT');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": 2999,\n  \"currency\": \"usd\",\n  \"source\": \"tok_visa\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{mock_base_url}}/payments/charge/fail",
+                  "host": ["{{mock_base_url}}"],
+                  "path": ["payments", "charge", "fail"]
+                }
+              }
+            },
+            {
+              "name": "Charge - Slow Response (~3s) -> /charge/slow",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response has id and pending status', function () {",
+                      "    var body = pm.response.json();",
+                      "    pm.expect(body).to.have.property('id');",
+                      "    pm.expect(body.status).to.equal('pending');",
+                      "});",
+                      "",
+                      "pm.test('Response time is at least 2500ms (3s delay handler)', function () {",
+                      "    pm.expect(pm.response.responseTime).to.be.at.least(2500);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": 2999,\n  \"currency\": \"usd\",\n  \"source\": \"tok_visa\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{mock_base_url}}/payments/charge/slow",
+                  "host": ["{{mock_base_url}}"],
+                  "path": ["payments", "charge", "slow"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Notifications",
+          "item": [
+            {
+              "name": "Send - Success",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response has messageId and sent status', function () {",
+                      "    var body = pm.response.json();",
+                      "    pm.expect(body).to.have.property('messageId');",
+                      "    pm.expect(body.status).to.equal('sent');",
+                      "    pm.expect(body.channel).to.equal('email');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"to\": \"user@test.com\",\n  \"subject\": \"Welcome\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{mock_base_url}}/notifications/send",
+                  "host": ["{{mock_base_url}}"],
+                  "path": ["notifications", "send"]
+                }
+              }
+            },
+            {
+              "name": "Send - Service Unavailable (503) -> /send/fail",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 503', function () {",
+                      "    pm.response.to.have.status(503);",
+                      "});",
+                      "",
+                      "pm.test('Response has retryAfter', function () {",
+                      "    var body = pm.response.json();",
+                      "    pm.expect(body).to.have.property('retryAfter');",
+                      "    pm.expect(typeof body.retryAfter).to.equal('number');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"to\": \"user@test.com\",\n  \"subject\": \"Welcome\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{mock_base_url}}/notifications/send/fail",
+                  "host": ["{{mock_base_url}}"],
+                  "path": ["notifications", "send", "fail"]
+                }
+              }
+            },
+            {
+              "name": "Send - Queued / Delayed (~2s) -> /send/slow",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status is 200', function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test('Response has messageId and queued status', function () {",
+                      "    var body = pm.response.json();",
+                      "    pm.expect(body).to.have.property('messageId');",
+                      "    pm.expect(body.status).to.equal('queued');",
+                      "});",
+                      "",
+                      "pm.test('Response time is at least 1500ms (2s delay handler)', function () {",
+                      "    pm.expect(pm.response.responseTime).to.be.at.least(1500);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"to\": \"user@test.com\",\n  \"subject\": \"Welcome\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{mock_base_url}}/notifications/send/slow",
+                  "host": ["{{mock_base_url}}"],
+                  "path": ["notifications", "send", "slow"]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

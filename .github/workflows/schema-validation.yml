@@ -1,0 +1,31 @@
+name: Schema Validation
+
+on:
+  workflow_dispatch:
+
+jobs:
+  schema-drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run schema-drift and schema-validation tests
+        run: pytest tests/contract/schema/ -v
+
+      - name: Print a standalone breaking-changes report
+        # The checked-in v1.0.0/v1.1.0 DummyJSON contracts contain one
+        # deliberate breaking change (see MIGRATION.md / test_schema_drift.py),
+        # so this step always reports it and exits non-zero - that's the demo,
+        # not a bug. It's informational here; the pytest step above is the
+        # real gate, and it's green because it correctly asserts the break IS
+        # caught.
+        continue-on-error: true
+        run: python scripts/validate-schemas.py

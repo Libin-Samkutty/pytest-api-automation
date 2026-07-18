@@ -1,0 +1,69 @@
+# Standalone, dual-trigger can-i-deploy check: dispatchable on-demand from the
+# Actions UI (workflow_dispatch), or callable from another workflow's job
+# (workflow_call) with a `can-deploy` output other workflows can gate on via
+# `needs.<job>.outputs.can-deploy`. Delegates to the existing
+# scripts/can-i-deploy.sh rather than re-inlining the pact-broker CLI setup.
+name: Can I Deploy Check
+
+on:
+  workflow_dispatch:
+    inputs:
+      pacticipant:
+        description: Pacticipant to check
+        required: true
+        default: HealthSaaSApp
+        type: choice
+        options: [HealthSaaSApp, DummyJSON]
+      version:
+        description: Version to check (defaults to the current commit SHA)
+        required: false
+      environment:
+        description: Target environment
+        required: true
+        default: production
+        type: choice
+        options: [production, staging, development]
+  workflow_call:
+    inputs:
+      pacticipant:
+        required: true
+        type: string
+      version:
+        required: false
+        type: string
+      environment:
+        required: true
+        type: string
+    outputs:
+      can-deploy:
+        description: Whether deployment is safe
+        value: ${{ jobs.check.outputs.can-deploy }}
+
+env:
+  PACT_BROKER_BASE_URL: ${{ secrets.PACT_BROKER_URL || 'http://localhost:9292' }}
+
+jobs:
+  check:
+    name: can-i-deploy
+    runs-on: ubuntu-latest
+    outputs:
+      can-deploy: ${{ steps.check.outputs.can-deploy }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine version
+        id: version
+        run: echo "version=${{ inputs.version || github.sha }}" >> "$GITHUB_OUTPUT"
+
+      - name: Run can-i-deploy check
+        id: check
+        run: |
+          if bash scripts/can-i-deploy.sh \
+            -p "${{ inputs.pacticipant }}" \
+            -v "${{ steps.version.outputs.version }}" \
+            -e "${{ inputs.environment }}"; then
+            echo "can-deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "can-deploy=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi

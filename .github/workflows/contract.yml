@@ -1,0 +1,113 @@
+# Two jobs:
+#   pact-verification       - the real merge gate. Consumer pact tests + broker-less
+#                              provider verification (Verifier.add_source, proven to
+#                              work against live dummyjson.com - see
+#                              tests/contract/pact/provider/) + schema-drift tests.
+#   pact-broker-flagship    - the full brokered flow from the spec (docker-compose
+#                              pact-broker, publish-pacts.sh, broker-based provider
+#                              verification, can-i-deploy.sh gate). Written against
+#                              pact-python 3.4's confirmed API, but NOT exercised
+#                              end-to-end locally (no Docker on the dev machine that
+#                              built this repo) - its broker-dependent steps are
+#                              `continue-on-error` so an untested infra wrinkle here
+#                              doesn't block merges; the real gate is the job above.
+name: Contract
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  pact-verification:
+    name: Pact contract verification (required)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Consumer pact tests (generates ./pacts)
+        run: pytest tests/contract/pact/consumer/ -v
+
+      - name: Provider verification (against live DummyJSON, no broker)
+        run: pytest tests/contract/pact/provider/ -v
+
+      - name: OpenAPI schema-drift tests
+        run: pytest tests/contract/schema/ -v
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pacts
+          path: pacts/
+          retention-days: 7
+
+  pact-broker-flagship:
+    name: Pact Broker + can-i-deploy (flagship demo, non-blocking)
+    runs-on: ubuntu-latest
+    needs: pact-verification
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Install pact-broker CLI
+        continue-on-error: true
+        run: gem install pact_broker-client
+
+      - name: Start Pact Broker
+        continue-on-error: true
+        run: docker compose -f docker/docker-compose.yml up -d --wait pact-broker
+
+      - name: Consumer pact tests (regenerate ./pacts)
+        run: pytest tests/contract/pact/consumer/ -v
+
+      - name: Publish pacts to the broker
+        continue-on-error: true
+        env:
+          PACT_BROKER_BASE_URL: http://localhost:9292
+          GIT_COMMIT: ${{ github.sha }}
+          GIT_BRANCH: ${{ github.head_ref }}
+        run: bash scripts/publish-pacts.sh
+
+      - name: Provider verification against the broker (live-token injection)
+        continue-on-error: true
+        env:
+          PACT_BROKER_BASE_URL: http://localhost:9292
+          GIT_COMMIT: ${{ github.sha }}
+          GIT_BRANCH: ${{ github.head_ref }}
+        run: pytest tests/contract/pact/provider/ -v
+
+      - name: Record deployment (consumer)
+        continue-on-error: true
+        env:
+          PACT_BROKER_BASE_URL: http://localhost:9292
+        run: bash scripts/record-deployment.sh -p HealthSaaSApp -v ${{ github.sha }} -e production
+
+      - name: Record deployment (provider)
+        continue-on-error: true
+        env:
+          PACT_BROKER_BASE_URL: http://localhost:9292
+        run: bash scripts/record-deployment.sh -p DummyJSON -v ${{ github.sha }} -e production
+
+      - name: can-i-deploy gate
+        continue-on-error: true
+        env:
+          PACT_BROKER_BASE_URL: http://localhost:9292
+        run: bash scripts/can-i-deploy.sh -p HealthSaaSApp -v ${{ github.sha }} -e production
+
+      - name: Stop Pact Broker
+        if: always()
+        continue-on-error: true
+        run: docker compose -f docker/docker-compose.yml down -v

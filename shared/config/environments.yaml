@@ -1,0 +1,41 @@
+defaults:
+  timeout: 30
+  retry_attempts: 3
+  retry_backoff: 1.5
+
+environments:
+  local:
+    app:
+      base_url: http://localhost:8000
+    dummyjson:
+      base_url: https://dummyjson.com
+    pact_broker:
+      base_url: http://localhost:9292
+    gorest:
+      base_url: https://gorest.co.in/public/v2
+    jsonplaceholder:
+      base_url: https://jsonplaceholder.typicode.com
+
+  staging:
+    app:
+      base_url: ${STAGING_BASE_URL}
+    dummyjson:
+      base_url: https://dummyjson.com
+    pact_broker:
+      base_url: ${STAGING_PACT_BROKER_URL}
+    gorest:
+      base_url: https://gorest.co.in/public/v2
+    jsonplaceholder:
+      base_url: https://jsonplaceholder.typicode.com
+
+  prod:
+    app:
+      base_url: ${PROD_BASE_URL}
+    dummyjson:
+      base_url: https://dummyjson.com
+    pact_broker:
+      base_url: ${PROD_PACT_BROKER_URL}
+    gorest:
+      base_url: https://gorest.co.in/public/v2
+    jsonplaceholder:
+      base_url: https://jsonplaceholder.typicode.com

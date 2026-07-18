@@ -1,0 +1,122 @@
+openapi: "3.0.3"
+info:
+  title: DummyJSON
+  version: "1.1.0"
+servers:
+  - url: https://dummyjson.com
+paths:
+  /auth/login:
+    post:
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: Successful login
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+  /products/{id}:
+    get:
+      operationId: getProduct
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: A product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+  # NON-BREAKING: new endpoint added - existing consumers are unaffected.
+  /products:
+    get:
+      operationId: listProducts
+      responses:
+        "200":
+          description: A list of products
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [products, total]
+                properties:
+                  products:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Product"
+                  total: { type: integer }
+  /users/{id}:
+    get:
+      operationId: getUser
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: A user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+components:
+  schemas:
+    AuthResponse:
+      type: object
+      # BREAKING CHANGE (deliberate): `email` removed from both `required` and
+      # `properties` below. A consumer relying on `AuthResponse.email` (see
+      # tests/contract/pact/consumer/test_auth_contract.py) would now get a
+      # KeyError - this is exactly what the schema-drift gate exists to catch.
+      required: [id, username, accessToken, refreshToken]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        accessToken: { type: string }
+        refreshToken: { type: string }
+    Product:
+      type: object
+      required: [id, title, price, stock]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        price: { type: number }
+        stock: { type: integer }
+    User:
+      type: object
+      required: [id, username, email]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        email: { type: string }
+        # NON-BREAKING: new optional field added.
+        image: { type: string }
+        address:
+          type: object
+          required: [address, city, state, postalCode, coordinates]
+          properties:
+            address: { type: string }
+            city: { type: string }
+            state: { type: string }
+            stateCode: { type: string }
+            postalCode: { type: string }
+            country: { type: string }
+            coordinates:
+              type: object
+              required: [lat, lng]
+              properties:
+                lat: { type: number }
+                lng: { type: number }

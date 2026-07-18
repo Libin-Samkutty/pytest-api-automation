@@ -1,0 +1,64 @@
+name: Unit & Integration
+
+on:
+  push:
+    branches: ["**"]
+
+jobs:
+  test:
+    name: test (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Unit tests (fast, < 2 min)
+        run: >
+          pytest tests/unit/
+          --cov=src --cov-report=xml --cov-report=term
+          --alluredir=reports/allure-results
+          -v
+
+      - name: Integration & e2e tests (mocked/local only - live runs nightly)
+        run: >
+          pytest tests/integration/ tests/e2e/
+          -m "not live"
+          --alluredir=reports/allure-results
+          -v
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-py${{ matrix.python-version }}
+          path: coverage.xml
+          retention-days: 7
+
+      - name: Upload Allure results
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-py${{ matrix.python-version }}
+          path: reports/allure-results
+          retention-days: 7
+
+  report:
+    name: Summarize results
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Summary
+        run: |
+          echo "## Unit & Integration results" >> "$GITHUB_STEP_SUMMARY"
+          echo "Matrix: Python 3.11 / 3.12. See the 'test' job(s) above for pass/fail detail." >> "$GITHUB_STEP_SUMMARY"

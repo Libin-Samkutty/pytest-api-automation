@@ -1,0 +1,61 @@
+name: Nightly
+
+on:
+  # schedule:
+  #   - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  full-suite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Full suite - unit + integration (LIVE) + contract + e2e
+        run: >
+          pytest tests/unit/ tests/integration/ tests/e2e/ tests/contract/pact/consumer/
+          tests/contract/pact/provider/ tests/contract/schema/
+          --alluredir=reports/allure-results
+          -v --tb=short
+
+      - uses: actions/setup-java@v4
+        if: always()
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Generate Allure report
+        if: always()
+        run: |
+          npm install -g allure-commandline --save-dev
+          allure generate reports/allure-results --clean -o reports/allure-report
+
+      - uses: actions/upload-pages-artifact@v3
+        if: always()
+        with:
+          path: reports/allure-report
+
+  publish-report:
+    needs: full-suite
+    if: always()
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

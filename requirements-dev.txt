@@ -1,0 +1,22 @@
+-r requirements.txt
+
+# --- Test runners / plugins ---
+pytest>=8.0.0
+pytest-cov>=5.0.0
+pytest-asyncio>=0.24.0
+pytest-xdist>=3.5.0
+pytest-benchmark>=4.0.0
+pytest-rerunfailures>=14.0
+pytest-mock>=3.14.0
+allure-pytest>=2.13.5
+
+# --- Deterministic offline mocking (demo-craft: shared/mocks) ---
+respx>=0.21.1
+
+# --- Lint / type-check / format ---
+ruff>=0.6.0
+mypy>=1.11.0
+black>=24.0.0
+isort>=5.13.0
+tox>=4.11.0
+pre-commit>=3.8.0
