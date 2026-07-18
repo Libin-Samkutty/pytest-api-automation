@@ -527,7 +527,8 @@ behavior can differ.
 unit tests, then integration + e2e tests with live-network cases excluded
 (`-m "not live"`), coverage and Allure results uploaded as artifacts.
 
-**`contract.yml`** — runs on pull requests to `main`, two jobs:
+**`contract.yml`** — runs on pull requests to `master` (this repo's default
+branch; `main` is also accepted), two jobs:
 - `pact-verification` (required) — consumer pact tests generate `./pacts`,
   then provider verification runs straight against live DummyJSON with no
   broker involved, then the schema-drift suite. This is the actual merge
