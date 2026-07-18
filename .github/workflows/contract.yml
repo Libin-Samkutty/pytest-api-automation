@@ -15,7 +15,8 @@ name: Contract
 
 on:
   pull_request:
-    branches: [main]
+    branches: [master]
+  workflow_dispatch:
 
 jobs:
   pact-verification:
